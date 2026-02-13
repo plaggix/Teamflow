@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container d-flex align-items-center justify-content-center" style="min-height: 90vh; padding: 20px 0;">
+    <div class="card shadow-lg border-0" style="width: 100%; max-width: 450px; border-radius: 15px;">
+        <div class="card-body p-5">
+            <div class="text-center mb-4">
+                <h2 class="fw-bold text-success">Créer un compte</h2>
+                <p class="text-muted">Rejoignez l'aventure TeamFlow</p>
+            </div>
+            
+            <form id="registerForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Nom d'utilisateur</label>
+                    <input type="text" name="username" class="form-control form-control-lg" placeholder="Ex: Jean" required style="background-color: #f8f9fa;">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Email</label>
+                    <input type="email" class="form-control form-control-lg" id="email" placeholder="jean@exemple.com" required style="background-color: #f8f9fa;">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Mot de passe</label>
+                    <input type="password" class="form-control form-control-lg" id="password" placeholder="••••••••" required style="background-color: #f8f9fa;">
+                </div>
+                
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Avatar <span class="text-muted small">(Optionnel)</span></label>
+                    <input type="file" name="avatar" class="form-control shadow-sm">
+                </div>
+                
+                <button type="submit" id="registerBtn" class="btn btn-success w-100 py-3 fw-bold shadow-sm" style="border-radius: 10px;">
+                    S'inscrire gratuitement
+                </button>
+            </form>
+            
+            <div class="text-center mt-4">
+                <p class="mb-0 text-muted">Déjà un membre ? <a href="{% url 'users:login' %}" class="text-decoration-none fw-bold text-success">Connexion</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+    const firebaseConfig = {
+       apiKey: "AIzaSyCY_ddYBL3T8gswTdqD5JnB7O8i0RBkMrg",
+       authDomain: "sig1-3ff9e.firebaseapp.com",
+       projectId: "sig1-3ff9e",
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('registerBtn');
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Création du compte...';
+        btn.disabled = true;
+
+        const username = document.querySelector('input[name="username"]').value;
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        try {
+            const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+            const user = userCredential.user;
+
+            let userData = {
+                username: username,
+                email: user.email,
+                createdAt: new Date()
+            };
+
+            await db.collection('users').doc(user.uid).set(userData);
+            
+            const idToken = await user.getIdToken();
+            document.cookie = `session=${idToken}; path=/; SameSite=Lax;`;
+
+            await fetch('/users/post_firebase_user/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({ id_token: idToken, username: username, email: email }),
+                credentials: 'same-origin'
+            });
+
+            window.location.href = '/tasks/';
+        } catch (error) {
+            alert('Erreur : ' + error.message);
+            btn.innerHTML = "S'inscrire gratuitement";
+            btn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}

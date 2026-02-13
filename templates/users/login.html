@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container d-flex align-items-center justify-content-center" style="min-height: 80vh;">
+    <div class="card shadow-lg border-0" style="width: 100%; max-width: 400px; border-radius: 15px;">
+        <div class="card-body p-5">
+            <div class="text-center mb-4">
+                <h2 class="fw-bold text-primary">Bon retour !</h2>
+                <p class="text-muted">Connectez-vous à TeamFlow</p>
+            </div>
+            
+            <form id="loginForm">
+                <div class="form-floating mb-3">
+                    <input type="email" class="form-control" id="email" placeholder="nom@exemple.com" required>
+                    <label for="email">Adresse Email</label>
+                </div>
+                <div class="form-floating mb-4">
+                    <input type="password" class="form-control" id="password" placeholder="Mot de passe" required>
+                    <label for="password">Mot de passe</label>
+                </div>
+                
+                <button type="submit" id="submitBtn" class="btn btn-primary w-100 py-3 fw-bold shadow-sm" style="border-radius: 10px;">
+                    Se connecter
+                </button>
+            </form>
+            
+            <div class="text-center mt-4">
+                <p class="mb-0">Pas encore de compte ? <a href="{% url 'users:register' %}" class="text-decoration-none fw-bold">S'inscrire</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCY_ddYBL3T8gswTdqD5JnB7O8i0RBkMrg",
+        authDomain: "sig1-3ff9e.firebaseapp.com",
+        projectId: "sig1-3ff9e",
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Connexion...';
+        btn.disabled = true;
+
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        try {
+            const userCredential = await auth.signInWithEmailAndPassword(email, password);
+            const user = userCredential.user;
+            const idToken = await user.getIdToken();
+            document.cookie = `session=${idToken}; path=/; SameSite=Lax;`;
+            window.location.href = '/tasks/';
+        } catch (error) {
+            alert('Erreur : ' + error.message);
+            btn.innerHTML = 'Se connecter';
+            btn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}

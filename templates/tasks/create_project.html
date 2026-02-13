@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-xl mx-auto py-16 px-4">
+    <div class="bg-white rounded-3xl shadow-xl border border-gray-100 p-10">
+        <div class="text-center mb-10">
+            <div class="inline-block p-4 bg-blue-50 rounded-2xl text-blue-600 mb-4">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                </svg>
+            </div>
+            <h2 class="text-3xl font-extrabold text-gray-900">Nouveau Projet</h2>
+            <p class="text-gray-500 mt-2">Définissez le nom de votre futur succès.</p>
+        </div>
+
+        <div class="space-y-6">
+            <div>
+                <label for="projectName" class="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wide">Nom de l'espace de travail</label>
+                <input type="text" class="w-full bg-gray-50 border-transparent border focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 p-4 rounded-2xl outline-none transition-all text-lg font-medium" id="projectName" placeholder="Ex: TeamFlow Marketing" required>
+            </div>
+            
+            <button id="createProjectBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transition-all transform hover:-translate-y-1">
+                Lancer le projet
+            </button>
+            
+            <a href="{% url 'tasks:dashboard' %}" class="block text-center text-sm font-medium text-gray-400 hover:text-gray-600 transition">Retour au tableau de bord</a>
+        </div>
+    </div>
+</div>
+
+<script>
+// 1. Fonction pour récupérer le Token de sécurité
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// 2. Logique d'envoi du formulaire
+document.getElementById('createProjectBtn').addEventListener('click', async () => {
+    const nameInput = document.getElementById('projectName');
+    const name = nameInput.value.trim();
+    
+    if (!name) return alert("Veuillez entrer un nom.");
+    
+    const btn = document.getElementById('createProjectBtn');
+    const originalText = btn.innerText;
+    
+    // État de chargement
+    btn.innerText = "Création en cours...";
+    btn.disabled = true;
+
+    try {
+        const response = await fetch("{% url 'tasks:create_project_api' %}", {
+            method: 'POST', 
+            headers: { 
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken') // Sécurité ajoutée
+            },
+            body: JSON.stringify({ name: name })
+        });
+
+        const result = await response.json();
+
+        if (response.ok && (result.status === 'Projet ajouté' || result.status === 'Projet créé')) {
+            // Redirection vers le dashboard si succès
+            window.location.href = "{% url 'tasks:dashboard' %}";
+        } else {
+            alert('Erreur : ' + (result.error || 'Une erreur est survenue'));
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
+    } catch (err) {
+        console.error(err);
+        alert("Erreur réseau ou problème serveur"); 
+        btn.innerText = originalText;
+        btn.disabled = false;
+    }
+});
+
+// Permettre de valider avec la touche "Entrée"
+document.getElementById('projectName').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') document.getElementById('createProjectBtn').click();
+});
+</script>
+{% endblock %}

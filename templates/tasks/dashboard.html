@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="max-w-7xl mx-auto py-8">
+    <div class="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Mes Projets</h1>
+            <p class="text-gray-500">Gérez vos espaces de travail et suivez l'avancement global.</p>
+        </div>
+        <button onclick="showCreateProjectModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg shadow-blue-500/20 transition-all transform hover:-translate-y-1">
+            + Nouveau projet
+        </button>
+    </div>
+
+    <div id="projects-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        </div>
+</div>
+
+<div id="modal-backdrop" class="hidden fixed inset-0 z-50 overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 transition-opacity bg-gray-900 bg-opacity-75" onclick="hideModal()"></div>
+        <div class="inline-block overflow-hidden text-left align-bottom transition-all transform bg-white rounded-2xl shadow-xl sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div class="px-6 py-6 bg-white">
+                <h3 class="text-xl font-bold text-gray-900 mb-4">Lancer un nouveau projet</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nom du projet</label>
+                        <input id="project-name-input" type="text" placeholder="Ex: Refonte Site Web" class="w-full border-gray-200 border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+                    </div>
+                </div>
+                <div class="mt-6 flex space-x-3">
+                    <button onclick="hideModal()" class="flex-1 px-4 py-3 border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-50 transition font-semibold">Annuler</button>
+                    <button onclick="createProject()" class="flex-1 px-4 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition font-semibold shadow-lg shadow-blue-500/20">Créer le projet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * 1. FONCTION DE SÉCURITÉ (Indispensable pour Django)
+ * Récupère le jeton CSRF pour autoriser les requêtes POST
+ */
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+/**
+ * 2. CHARGEMENT DES PROJETS
+ */
+async function loadProjects() {
+    try {
+        const res = await fetch("{% url 'tasks:get_projects_api' %}", { credentials: 'same-origin' });
+        const data = await res.json();
+        const container = document.getElementById('projects-container');
+        container.innerHTML = '';
+
+        if (!data.projects || data.projects.length === 0) {
+            container.innerHTML = '<p class="text-gray-400 text-center col-span-full">Aucun projet pour le moment.</p>';
+            return;
+        }
+
+        data.projects.forEach(p => {
+            container.innerHTML += `
+                <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-xl transition-all duration-300 group">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="bg-blue-50 p-3 rounded-lg group-hover:bg-blue-600 transition-colors">
+                            <svg class="w-6 h-6 text-blue-600 group-hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+                        </div>
+                        <button onclick="deleteProject('${p.id}')" class="text-gray-400 hover:text-red-500 p-1 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer" 
+                         onclick="window.location.href='/tasks/projects/${p.id}/'">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="bg-blue-50 p-3 rounded-lg group-hover:bg-blue-600 transition-colors">
+                                <svg class="w-6 h-6 text-blue-600 group-hover:text-white" ...></svg>
+                            </div>
+                            <button onclick="event.stopPropagation(); deleteProject('${p.id}')" class="text-gray-400 hover:text-red-500 p-1 transition">
+                              <svg ...></svg>
+                            </button>
+                       </div>
+                       <h2 class="text-xl font-bold text-gray-900 mb-2 group-hover:text-blue-600">${p.name}</h2>
+                       <div class="mt-6">
+                           <div class="flex justify-between text-sm mb-2">
+                               <span class="text-gray-500 font-medium">Progression</span>
+                               <span class="text-blue-600 font-bold">${p.progress}%</span>
+                           </div>
+                           <div class="w-full bg-gray-100 rounded-full h-2.5">
+                               <div class="bg-blue-600 h-2.5 rounded-full" style="width: ${p.progress}%"></div>
+                           </div>
+                      </div>
+                    </a>
+                </div>`;
+        });
+    } catch (err) {
+        console.error("Erreur lors du chargement des projets:", err);
+    }
+}
+
+/**
+ * 3. CRÉATION D'UN PROJET
+ */
+async function createProject() {
+    const nameInput = document.getElementById('project-name-input');
+    const name = nameInput.value.trim();
+    
+    if (!name) {
+        alert("Veuillez entrer un nom de projet");
+        return;
+    }
+
+    // Récupération du token avec log pour le debug
+    const csrftoken = getCookie('csrftoken');
+    console.log("Tentative d'envoi du Token CSRF :", csrftoken);
+
+    try {
+        const response = await fetch("{% url 'tasks:create_project_api' %}", {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken 
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ name: name })
+        });
+
+        // Cas spécifique du blocage de sécurité
+        if (response.status === 403) {
+            console.error("Erreur 403 : Le jeton CSRF est invalide ou absent.");
+            alert("Session expirée ou sécurité refusée. Veuillez actualiser la page.");
+            return;
+        }
+
+        if (response.ok) {
+            const result = await response.json();
+            console.log("Succès serveur :", result);
+            hideModal();
+            loadProjects(); // Recharge la liste immédiatement
+        } else {
+            // Si ce n'est pas "ok", on essaie de lire l'erreur JSON, sinon le texte brut
+            try {
+                const errorData = await response.json();
+                alert("Erreur: " + (errorData.error || "Impossible de créer le projet"));
+            } catch (jsonErr) {
+                const rawError = await response.text();
+                console.error("Réponse d'erreur brute du serveur :", rawError);
+                alert("Le serveur a rencontré un problème (Erreur " + response.status + ")");
+            }
+        }
+    } catch (err) {
+        console.error("Erreur réseau lors du fetch :", err);
+        alert("Erreur réseau : impossible de contacter le serveur.");
+    }
+}
+
+/**
+ * 4. SUPPRESSION D'UN PROJET
+ */
+async function deleteProject(id) {
+    if (!confirm("Voulez-vous vraiment supprimer ce projet ?")) return;
+    
+    try {
+        await fetch(`/tasks/api/projects/${id}/delete/`, { 
+            method: 'POST',
+            headers: { 
+                'X-CSRFToken': getCookie('csrftoken') // Sécurité Django ajoutée ici
+            },
+            credentials: 'same-origin',
+        });
+        loadProjects();
+    } catch (err) {
+        alert("Erreur lors de la suppression");
+    }
+}
+
+/**
+ * GESTION MODALE & INITIALISATION
+ */
+function showCreateProjectModal() {
+    document.getElementById('modal-backdrop').classList.remove('hidden');
+    document.getElementById('project-name-input').focus();
+}
+
+function hideModal() {
+    document.getElementById('modal-backdrop').classList.add('hidden');
+    document.getElementById('project-name-input').value = '';
+}
+
+document.addEventListener('DOMContentLoaded', loadProjects);
+</script>
+{% endblock %}

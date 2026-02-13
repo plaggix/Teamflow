@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Vue Liste - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="bg-white p-6 rounded-lg shadow-lg">
+    <h1 class="text-2xl font-bold mb-4">{{ project.name }} - Vue Liste</h1>
+    
+    <!-- Filtres -->
+    <div class="mb-4 flex space-x-4">
+        <select id="statusFilter" class="border-gray-300 rounded-md">
+            <option value="">Tous les statuts</option>
+            <option value="todo">À faire</option>
+            <option value="in_progress">En cours</option>
+            <option value="done">Terminé</option>
+        </select>
+        <select id="priorityFilter" class="border-gray-300 rounded-md">
+            <option value="">Toutes les priorités</option>
+            <option value="low">Basse</option>
+            <option value="medium">Moyenne</option>
+            <option value="high">Haute</option>
+        </select>
+    </div>
+
+    <!-- Liste des tâches -->
+    <table class="w-full border-collapse">
+        <thead>
+            <tr class="bg-gray-200">
+                <th class="p-3 text-left">Titre</th>
+                <th class="p-3 text-left">Statut</th>
+                <th class="p-3 text-left">Priorité</th>
+                <th class="p-3 text-left">Échéance</th>
+                <th class="p-3 text-left">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="taskTable">
+            {% for task in tasks %}
+                <tr class="task-row" data-status="{{ task.status }}" data-priority="{{ task.priority }}">
+                    <td class="p-3">{{ task.title }}</td>
+                    <td class="p-3">{{ task.get_status_display }}</td>
+                    <td class="p-3">{{ task.get_priority_display }}</td>
+                    <td class="p-3">{{ task.due_date|date:"d/m/Y" }}</td>
+                    <td class="p-3">
+                        <a href="{% url 'task_detail' task.id %}" class="text-blue-500 hover:underline">Détails</a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="5" class="p-3 text-gray-500">Aucune tâche dans ce projet.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const statusFilter = document.getElementById('statusFilter');
+    const priorityFilter = document.getElementById('priorityFilter');
+    const taskRows = document.querySelectorAll('.task-row');
+
+    function filterTasks() {
+        const status = statusFilter.value;
+        const priority = priorityFilter.value;
+        taskRows.forEach(row => {
+            const rowStatus = row.dataset.status;
+            const rowPriority = row.dataset.priority;
+            const show = (!status || status === rowStatus) && (!priority || priority === rowPriority);
+            row.style.display = show ? '' : 'none';
+        });
+    }
+
+    statusFilter.addEventListener('change', filterTasks);
+    priorityFilter.addEventListener('change', filterTasks);
+</script>
+{% endblock %}

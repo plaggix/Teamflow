@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-2xl mx-auto py-12 px-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
+        <div class="bg-indigo-600 p-8 text-white">
+            <h2 class="text-3xl font-bold">Nouvelle Tâche</h2>
+            <p class="text-indigo-100 opacity-80 mt-1">Attribuez une mission à votre équipe.</p>
+        </div>
+        
+        <form id="createTaskForm" class="p-8 space-y-6">
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2 tracking-widest">Titre de la tâche</label>
+                <input type="text" id="taskTitle" placeholder="Ex: Corriger le bug de connexion" class="w-full border-gray-100 bg-gray-50 border-2 p-4 rounded-2xl focus:bg-white focus:border-indigo-500 focus:ring-0 outline-none transition-all font-semibold" required>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2 tracking-widest">Description</label>
+                <textarea id="taskDesc" rows="4" placeholder="Décrivez les étapes ou les objectifs..." class="w-full border-gray-100 bg-gray-50 border-2 p-4 rounded-2xl focus:bg-white focus:border-indigo-500 focus:ring-0 outline-none transition-all"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-2 tracking-widest">Assigner à</label>
+                    <input type="text" id="taskAssign" placeholder="Username" class="w-full border-gray-100 bg-gray-50 border-2 p-4 rounded-2xl focus:bg-white focus:border-indigo-500 focus:ring-0 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-2 tracking-widest">Priorité</label>
+                    <select id="taskPriority" class="w-full border-gray-100 bg-gray-50 border-2 p-4 rounded-2xl focus:bg-white focus:border-indigo-500 focus:ring-0 outline-none transition-all appearance-none cursor-pointer">
+                        <option value="LOW">Basse</option>
+                        <option value="MEDIUM" selected>Moyenne</option>
+                        <option value="HIGH">Haute</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="pt-6 flex flex-col md:flex-row gap-4">
+                <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl shadow-xl shadow-indigo-500/20 transition-all transform hover:-translate-y-1">
+                    Enregistrer la tâche
+                </button>
+                <a href="javascript:history.back()" class="flex-1 text-center py-4 border-2 border-gray-100 rounded-2xl text-gray-500 font-bold hover:bg-gray-50 transition">
+                    Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// 1. Fonction pour récupérer le jeton de sécurité Django
+function getCSRFToken() {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, 10) === ('csrftoken=')) {
+                cookieValue = decodeURIComponent(cookie.substring(10));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+document.getElementById('createTaskForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const projectId = "{{ project_id }}"; 
+    const title = document.getElementById('taskTitle').value.trim();
+    const description = document.getElementById('taskDesc').value.trim();
+    const assigned_to = document.getElementById('taskAssign').value.trim();
+    const priority = document.getElementById('taskPriority').value; // On récupère aussi la priorité
+
+    if (!title) return alert("Le titre est requis");
+
+    try {
+        const res = await fetch(`/tasks/api/projects/${projectId}/tasks/create/`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken() // <--- AJOUTÉ : Sécurité contre l'erreur 403
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ 
+                title, 
+                description, 
+                assigned_to,
+                priority // On envoie la priorité au backend
+            })
+        });
+
+        if (res.ok) {
+            // Redirection vers les détails du projet en cas de succès
+            window.location.href = `/tasks/projects/${projectId}/`;
+        } else {
+            const errorData = await res.json();
+            alert("Erreur : " + (errorData.error || "Impossible de créer la tâche."));
+        }
+    } catch (err) {
+        console.error("Erreur réseau :", err);
+        alert("Une erreur réseau est survenue.");
+    }
+});
+</script>
+{% endblock %}

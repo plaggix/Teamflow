@@ -1,0 +1,138 @@
+/* --- Variables Modernes --- */
+:root {
+    --primary: #3b82f6;        /* Bleu Moderne */
+    --primary-hover: #2563eb;
+    --secondary: #6366f1;      /* Indigo */
+    --accent: #f59e0b;         /* Ambre pour les touches d'attention */
+    --bg-light: #f8fafc;       /* Fond de page très doux */
+    --text-main: #1e293b;      /* Gris très foncé, presque noir */
+    --card-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+}
+
+/* --- Base & Typographie --- */
+body {
+    background-color: var(--bg-light);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--text-main);
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* --- Navbar Design SaaS --- */
+.navbar {
+    background: rgba(30, 41, 59, 0.95) !important; /* Arrière-plan sombre élégant */
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 1rem 0;
+}
+
+.navbar-brand {
+    font-weight: 800 !important;
+    font-size: 1.4rem;
+    letter-spacing: -0.5px;
+}
+
+/* --- Titres --- */
+h1, h2, h3 {
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--text-main);
+}
+
+/* --- Cartes & Listes --- */
+.card, .list-group-item, .task-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(226, 232, 240, 0.8) !important;
+    border-radius: 1rem !important;
+    box-shadow: var(--card-shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover, .task-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+/* --- Formulaires Professionnels --- */
+form {
+    background-color: #ffffff;
+    padding: 2.5rem !important;
+    border-radius: 1.5rem;
+    border: none;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
+}
+
+input, textarea, select {
+    border-radius: 0.75rem !important;
+    border: 1px solid #e2e8f0 !important;
+    padding: 0.75rem 1rem !important;
+    transition: all 0.2s;
+}
+
+input:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1) !important;
+    outline: none;
+}
+
+/* --- Boutons --- */
+.btn {
+    padding: 0.6rem 1.5rem;
+    font-weight: 600;
+    border-radius: 0.75rem !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-primary {
+    background-color: var(--primary);
+    border: none;
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-hover);
+    box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);
+}
+
+/* --- Conteneurs Spéciaux (Home/Welcome) --- */
+.welcome-container, .home-container {
+    background: #ffffff !important; /* On passe sur un fond blanc pour le pro */
+    color: var(--text-main) !important;
+    border: 1px solid #e2e8f0;
+    padding: 4rem 2rem !important;
+    border-radius: 2rem !important;
+}
+
+.home-container h1 .brand {
+    color: var(--primary);
+}
+
+/* --- Kanban & Tasks --- */
+.kanban-column {
+    background-color: #f1f5f9;
+    border: 2px dashed #cbd5e1;
+    border-radius: 1.25rem;
+    padding: 1.5rem;
+}
+
+/* --- Footer --- */
+footer {
+    background: transparent;
+    color: #64748b;
+    font-size: 0.875rem;
+    border-top: 1px solid #e2e8f0;
+    padding: 2rem;
+}
+
+/* --- Responsivité --- */
+@media (max-width: 768px) {
+    .container {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+    
+    h1 { font-size: 2rem; }
+    
+    form {
+        padding: 1.5rem !important;
+    }
+}

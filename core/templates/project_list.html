@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Liste des projets{% endblock %}
+{% block content %}
+<div class="bg-white p-6 rounded-lg shadow-lg">
+    <h1 class="text-2xl font-bold mb-4">Mes projets</h1>
+    <a href="{% url 'project_detail' 0 %}" class="mb-4 inline-block bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700">Créer un nouveau projet</a>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for project in projects %}
+            <div class="card bg-gray-50 p-4 rounded-lg shadow hover:bg-gray-100">
+                <h3 class="font-bold">{{ project.name }}</h3>
+                <p class="text-sm text-gray-600">{{ project.description|truncatewords:20 }}</p>
+                <p class="text-sm text-gray-600">Créé par: {{ project.created_by.username }}</p>
+                <a href="{% url 'project_detail' project.id %}" class="text-blue-500 hover:underline">Voir détails</a>
+            </div>
+        {% empty %}
+            <p class="text-gray-500">Aucun projet disponible.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

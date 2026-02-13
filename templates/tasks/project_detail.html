@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-7xl mx-auto py-8">
+    <div class="mb-8 px-4">
+        <nav class="flex text-sm text-gray-500 mb-2">
+            <a href="{% url 'tasks:dashboard' %}" class="hover:text-blue-600 transition">Projets</a>
+            <span class="mx-2">/</span>
+            <span class="text-gray-900 font-medium">Détails du projet</span>
+        </nav>
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <h1 id="project-name" class="text-4xl font-extrabold text-gray-900 tracking-tight text-blue-600">Chargement...</h1>
+            <button onclick="showTaskModal()" class="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition transform hover:-translate-y-1">
+                + Nouvelle tâche
+            </button>
+        </div>
+    </div>
+
+    <div class="mx-4 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center space-x-4">
+            <div class="p-2 bg-indigo-50 rounded-lg text-indigo-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            </div>
+            <div>
+                <h4 class="font-bold text-gray-900">Équipe du projet</h4>
+                <p class="text-sm text-gray-500">Ajoutez des collaborateurs par pseudo.</p>
+            </div>
+        </div>
+        <div class="flex w-full md:w-auto shadow-sm rounded-xl overflow-hidden">
+            <input id="new-member" type="text" placeholder="Username..." class="flex-1 md:w-64 border-gray-200 border-y border-l p-3 focus:ring-2 focus:ring-indigo-500 outline-none transition">
+            <button onclick="addMember()" class="bg-indigo-600 text-white px-6 py-3 font-bold hover:bg-indigo-700 transition">Ajouter</button>
+        </div>
+    </div>
+
+    <div id="tasks-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 px-4">
+        </div>
+</div>
+
+<div id="task-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="fixed inset-0 bg-gray-900 bg-opacity-75 backdrop-blur-sm" onclick="hideTaskModal()"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 animate-in fade-in zoom-in duration-200">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6">Nouvelle Mission</h2>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Titre</label>
+                <input id="task-title" type="text" placeholder="Faire le design..." class="w-full border-gray-200 border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Description</label>
+                <textarea id="task-desc" rows="3" placeholder="Détails de la tâche..." class="w-full border-gray-200 border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition"></textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Assignation</label>
+                <input id="task-assign" type="text" placeholder="Pseudo du membre" class="w-full border-gray-200 border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition">
+            </div>
+        </div>
+        <div class="mt-8 flex space-x-3">
+            <button onclick="hideTaskModal()" class="flex-1 py-3 border border-gray-200 rounded-xl font-semibold text-gray-600 hover:bg-gray-50 transition">Annuler</button>
+            <button onclick="createTask()" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 transition">Créer</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const projectId = "{{ project_id }}";
+
+// 1. Fonction de sécurité pour récupérer le Token Django
+function getCSRFToken() {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, 10) === ('csrftoken=')) {
+                cookieValue = decodeURIComponent(cookie.substring(10));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// 2. Chargement des données
+async function loadProjectData() {
+    const res = await fetch(`/tasks/api/projects/${projectId}/data/`, { credentials: 'same-origin' });
+    const data = await res.json();
+    document.getElementById('project-name').innerText = data.project.name;
+    const container = document.getElementById('tasks-container');
+    container.innerHTML = '';
+    
+    data.tasks.forEach(t => {
+        const isDone = t.status === 'DONE';
+        const statusClass = isDone ? 'bg-green-50 text-green-700 border-green-100' : 'bg-amber-50 text-amber-700 border-amber-100';
+        
+        container.innerHTML += `
+            <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition duration-300">
+                <div class="flex justify-between items-start mb-4">
+                    <span class="px-3 py-1 border ${statusClass} text-xs font-bold rounded-full uppercase tracking-tighter">${t.status}</span>
+                    <button onclick="deleteTask('${t.id}')" class="text-gray-300 hover:text-red-500 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2">${t.title}</h3>
+                <p class="text-gray-500 text-sm mb-4 line-clamp-2">${t.description || 'Pas de description.'}</p>
+                <div class="flex items-center justify-between pt-4 border-t border-gray-50">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 text-xs font-bold">
+                            ${(t.assigned_to || 'NA').substring(0,2).toUpperCase()}
+                        </div>
+                        <span class="text-xs font-medium text-gray-600">${t.assigned_to || 'Non assigné'}</span>
+                    </div>
+                    ${!isDone ? `<button onclick="updateTaskStatus('${t.id}', 'DONE')" class="text-xs font-bold text-green-600 hover:text-green-700 hover:underline transition">Terminer</button>` : ''}
+                </div>
+            </div>`;
+    });
+}
+
+// 3. Ajout de membre (CORRIGÉ)
+async function addMember() {
+    const usernameInput = document.getElementById('new-member');
+    const username = usernameInput.value.trim();
+    if (!username) return alert("Entrer un nom d'utilisateur");
+
+    try {
+        const response = await fetch(`/tasks/api/projects/${projectId}/members/add/`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken() 
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ username })
+        });
+
+        const result = await response.json();
+        if (response.ok) {
+            alert("Collaborateur ajouté !");
+            usernameInput.value = '';
+        } else {
+            alert("Erreur : " + (result.error || "Impossible d'ajouter ce membre"));
+        }
+    } catch (err) {
+        alert("Erreur réseau");
+    }
+}
+
+// 4. Création de tâche (CORRIGÉ)
+async function createTask() {
+    const title = document.getElementById('task-title').value.trim();
+    const desc = document.getElementById('task-desc').value.trim();
+    const assigned = document.getElementById('task-assign').value.trim();
+    if(!title) return alert("Le titre est requis");
+
+    const response = await fetch(`/tasks/api/projects/${projectId}/tasks/create/`, {
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ title, description: desc, assigned_to: assigned })
+    });
+
+    if(response.ok) {
+        hideTaskModal();
+        loadProjectData();
+    } else {
+        alert("Erreur lors de la création de la tâche");
+    }
+}
+
+// Fonctions utilitaires
+function showTaskModal() { document.getElementById('task-modal').classList.remove('hidden'); }
+function hideTaskModal() { 
+    document.getElementById('task-modal').classList.add('hidden');
+    document.getElementById('task-title').value = '';
+    document.getElementById('task-desc').value = '';
+    document.getElementById('task-assign').value = '';
+}
+
+async function deleteTask(id) {
+    if (!confirm("Voulez-vous vraiment supprimer cette tâche ?")) return;
+    await fetch(`/tasks/api/projects/${projectId}/tasks/${id}/delete/`, { 
+        method: 'POST', 
+        headers: { 'X-CSRFToken': getCSRFToken() },
+        credentials: 'same-origin'
+    });
+    loadProjectData();
+}
+
+async function updateTaskStatus(id, status) {
+    await fetch(`/tasks/api/projects/${projectId}/tasks/${id}/update/`, {
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ status })
+    });
+    loadProjectData();
+}
+
+document.addEventListener('DOMContentLoaded', loadProjectData);
+</script>
+{% endblock %}

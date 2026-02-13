@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Vue Calendrier - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="bg-white p-6 rounded-lg shadow-lg">
+    <h1 class="text-2xl font-bold mb-4">{{ project.name }} - Vue Calendrier</h1>
+    <div id="calendar" class="mb-6"></div>
+
+    <!-- Liste des tâches avec échéances -->
+    <h2 class="text-lg font-semibold mb-2">Tâches avec échéances</h2>
+    <ul class="space-y-2">
+        {% for task in tasks %}
+            {% if task.due_date %}
+                <li class="task-card card bg-gray-50 p-3 rounded-lg">
+                    <h3 class="font-bold">{{ task.title }}</h3>
+                    <p class="text-sm text-gray-600">{{ task.description|truncatewords:20 }}</p>
+                    <p class="text-sm text-gray-600">Échéance: {{ task.due_date|date:"d/m/Y" }}</p>
+                    <a href="{% url 'task_detail' task.id %}" class="text-blue-500 hover:underline">Voir détails</a>
+                </li>
+            {% endif %}
+        {% empty %}
+            <p class="text-gray-500">Aucune tâche avec échéance.</p>
+        {% endfor %}
+    </ul>
+</div>
+
+<!-- Placeholder pour le calendrier -->
+<script>
+    // Intégration future avec FullCalendar ou une autre librairie
+    document.addEventListener('DOMContentLoaded', function() {
+        const calendarEl = document.getElementById('calendar');
+        // Exemple de données pour un calendrier
+        const events = [
+            {% for task in tasks %}
+                {% if task.due_date %}
+                    {
+                        title: '{{ task.title }}',
+                        start: '{{ task.due_date|date:"Y-m-d" }}',
+                        url: '{% url 'task_detail' task.id %}'
+                    }{% if not forloop.last %},{% endif %}
+                {% endif %}
+            {% endfor %}
+    ];
+        console.log('Événements pour le calendrier:', events);
+        // Ajouter ici le code pour initialiser FullCalendar si nécessaire
+    });
+</script>
+{% endblock %}

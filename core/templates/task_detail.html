@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<div class="bg-white p-6 rounded-lg shadow-lg">
+    <h1 class="text-2xl font-bold mb-4">{{ task.title }}</h1>
+    <div class="mb-4">
+        <p class="text-gray-600">{{ task.description }}</p>
+        <p class="text-sm text-gray-500">Projet: {{ task.project.name }}</p>
+        <p class="text-sm text-gray-500">Priorité: {{ task.get_priority_display }}</p>
+        <p class="text-sm text-gray-500">Échéance: {{ task.due_date|date:"d/m/Y" }}</p>
+        <p class="text-sm text-gray-500">Assigné à: {% for assignee in task.assignees.all %}{{ assignee.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        <p class="text-sm text-gray-500">Statut: {{ task.get_status_display }}</p>
+    </div>
+
+    <!-- Formulaire de modification -->
+    <form method="post" enctype="multipart/form-data" class="mb-6 space-y-4">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700">Mettre à jour</button>
+    </form>
+
+    <!-- Commentaires -->
+    <h2 class="text-lg font-semibold mb-2">Commentaires</h2>
+    <form method="post" class="mb-4 space-y-4">
+        {% csrf_token %}
+        {{ comment_form.as_p }}
+        <input type="hidden" name="comment" value="1">
+        <button type="submit" class="bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700">Ajouter un commentaire</button>
+    </form>
+    <ul class="space-y-2">
+        {% for comment in task.comments.all %}
+            <li class="bg-gray-50 p-3 rounded-lg">
+                <p>{{ comment.content }}</p>
+                <p class="text-sm text-gray-500">Par {{ comment.user.username }} le {{ comment.created_at|date:"d/m/Y H:i" }}</p>
+            </li>
+        {% empty %}
+            <p class="text-gray-500">Aucun commentaire.</p>
+        {% endfor %}
+    </ul>
+
+    <!-- Pièces jointes -->
+    <h2 class="text-lg font-semibold mb-2 mt-6">Pièces jointes</h2>
+    <ul class="space-y-2">
+        {% for attachment in task.attachments.all %}
+            <li class="bg-gray-50 p-3 rounded-lg">
+                <a href="{{ attachment.file.url }}" class="text-blue-500 hover:underline">{{ attachment.file.name }}</a>
+                <p class="text-sm text-gray-500">Ajouté par {{ attachment.uploaded_by.username }} le {{ attachment.uploaded_at|date:"d/m/Y H:i" }}</p>
+            </li>
+        {% empty %}
+            <p class="text-gray-500">Aucune pièce jointe.</p>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}
